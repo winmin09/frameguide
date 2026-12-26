@@ -1,8 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
+import { CameraView, useCameraPermissions } from "expo-camera";
 import { StatusBar } from "expo-status-bar";
+import { DeviceMotion } from "expo-sensors";
 import { useEffect, useMemo, useState } from "react";
 import {
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -124,16 +127,32 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [mode, setMode] = useState<SubjectMode>("object");
   const [filter, setFilter] = useState<FilterKey>("natural");
   const [showGuides, setShowGuides] = useState(true);
   const [shotSaved, setShotSaved] = useState(false);
+  const [tilt, setTilt] = useState(0);
   const copy = SUBJECT_COPY[mode];
   const selectedFilter = FILTERS.find((item) => item.key === filter) ?? FILTERS[0];
+  const cameraActive = Platform.OS !== "web" && cameraPermission?.granted === true;
+  const angleText = mode === "object" && Math.abs(tilt) >= 2
+    ? `수평을 ${tilt > 0 ? "왼쪽" : "오른쪽"}으로 ${Math.abs(tilt).toFixed(1)}°`
+    : copy.angle;
 
   useEffect(() => {
     setShotSaved(false);
   }, [mode, filter]);
+
+  useEffect(() => {
+    if (Platform.OS === "web") return;
+    DeviceMotion.setUpdateInterval(120);
+    const subscription = DeviceMotion.addListener(({ rotation }) => {
+      const nextTilt = rotation?.gamma ?? 0;
+      setTilt(Math.max(-8, Math.min(8, nextTilt)));
+    });
+    return () => subscription.remove();
+  }, []);
 
   const imageSource = useMemo(
     () => (mode === "person" ? require("../../assets/images/guide-person.jpg") : require("../../assets/images/guide-object.jpg")),
@@ -200,10 +219,14 @@ export default function HomeScreen() {
               <View style={styles.liveDot} />
               <Text style={styles.liveText}>LIVE GUIDE</Text>
             </View>
-            <Text style={styles.previewMeta}>4 : 3  ·  1x</Text>
+            <Text style={styles.previewMeta}>{cameraActive ? "LIVE  ·  1x" : "4 : 3  ·  1x"}</Text>
             <Ionicons name="ellipsis-horizontal" size={20} color={COLORS.cream} />
           </View>
-          <Image source={imageSource} style={[styles.previewImage, filter === "mono" && styles.monoImage]} resizeMode="cover" />
+          {cameraActive ? (
+            <CameraView facing="back" style={styles.previewImage} />
+          ) : (
+            <Image source={imageSource} style={[styles.previewImage, filter === "mono" && styles.monoImage]} resizeMode="cover" />
+          )}
           <View style={[styles.previewTint, { backgroundColor: selectedFilter.tint }]} />
           <View style={styles.previewVignette} />
           <GuideOverlay mode={mode} visible={showGuides} />
@@ -218,13 +241,26 @@ export default function HomeScreen() {
             </View>
           </View>
 
+          {!cameraActive && Platform.OS !== "web" ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={requestCameraPermission}
+              style={styles.cameraPrompt}
+            >
+              <Ionicons name="camera-outline" size={15} color={COLORS.ink} />
+              <Text style={styles.cameraPromptText}>
+                {cameraPermission?.canAskAgain === false ? "카메라 권한을 설정에서 켜주세요" : "카메라 켜기"}
+              </Text>
+            </Pressable>
+          ) : null}
+
           <View style={styles.angleCard}>
             <View style={styles.angleIcon}>
               <Ionicons name="arrow-down-outline" size={18} color={COLORS.ink} />
             </View>
             <View style={styles.angleCopy}>
               <Text style={styles.angleKicker}>NEXT MOVE</Text>
-              <Text style={styles.angleText}>{copy.angle}</Text>
+              <Text style={styles.angleText}>{angleText}</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={COLORS.ink} />
           </View>
@@ -656,6 +692,24 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
     marginTop: 3,
+  },
+  cameraPrompt: {
+    alignItems: "center",
+    backgroundColor: COLORS.mint,
+    borderRadius: 14,
+    flexDirection: "row",
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    position: "absolute",
+    right: 15,
+    top: 54,
+    zIndex: 4,
+  },
+  cameraPromptText: {
+    color: COLORS.ink,
+    fontSize: 10,
+    fontWeight: "800",
   },
   angleCard: {
     alignItems: "center",

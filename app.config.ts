@@ -108,6 +108,12 @@ const config: ExpoConfig & { logoUrl?: string } = {
     "expo-asset",
     "expo-router",
     [
+      "expo-camera",
+      {
+        cameraPermission: "Allow $(PRODUCT_NAME) to use your camera for composition guidance.",
+      },
+    ],
+    [
       "expo-audio",
       {
         microphonePermission: "Allow $(PRODUCT_NAME) to access your microphone.",
