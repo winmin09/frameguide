@@ -32,4 +32,6 @@ npx expo run:android
 
 iOS에서는 Xcode와 CocoaPods, Android에서는 Android SDK와 에뮬레이터 또는 USB 디바이스가 필요합니다. 카메라 권한을 허용하면 인물 모드에서 실시간 세그멘테이션 bounds가 민트색 외곽선으로 표시됩니다. 사물 모드는 현재 촬영 후 ML Kit 바운딩박스를 사용하며, 범용 사물 세그멘테이션 모델은 별도 검증 대상으로 남아 있습니다.
 
+Android 네이티브 빌드는 Fast TFLite와 GPU resizer 호환을 위해 API 26(Android 8.0) 이상을 대상으로 합니다.
+
 자세한 설계와 플랫폼 경계는 [`architecture.md`](./architecture.md)와 [`requirements.md`](./requirements.md)를 참고하세요.
