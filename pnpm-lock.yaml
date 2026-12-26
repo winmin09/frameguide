@@ -137,9 +137,18 @@ importers:
       react-native:
         specifier: 0.88.1
         version: 0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0)
+      react-native-fast-tflite:
+        specifier: ^3.0.1
+        version: 3.0.1(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
       react-native-gesture-handler:
         specifier: ~3.3.0
         version: 3.3.0(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+      react-native-nitro-image:
+        specifier: ^0.15.2
+        version: 0.15.2(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+      react-native-nitro-modules:
+        specifier: ^0.37.2
+        version: 0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
       react-native-reanimated:
         specifier: 4.7.1
         version: 4.7.1(react-native-worklets@0.13.0(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
@@ -152,12 +161,24 @@ importers:
       react-native-svg:
         specifier: 15.16.0
         version: 15.16.0(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+      react-native-vision-camera:
+        specifier: ^5.2.5
+        version: 5.2.5(react-native-nitro-image@0.15.2(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+      react-native-vision-camera-resizer:
+        specifier: ^5.2.5
+        version: 5.2.5(dgrx3zimxojqrmot7t6vwguehu)
+      react-native-vision-camera-worklets:
+        specifier: ^5.2.5
+        version: 5.2.5(dtammia6h2jxj3cvjutmbqxtla)
       react-native-web:
         specifier: ~0.21.4
         version: 0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react-native-worklets:
         specifier: 0.13.0
         version: 0.13.0(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+      react-native-worklets-core:
+        specifier: ^1.6.3
+        version: 1.6.3(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
       superjson:
         specifier: ^1.13.3
         version: 1.13.3
@@ -4506,6 +4527,9 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
+  nitro-core@0.37.2:
+    resolution: {integrity: sha512-dhagikz9VXXzfidRH/vPNJfYWPmTBArDOo9wE/wEqeERU9C8uRWz9YccOyNUOvADccPAZq319yzhDMoJ9excSQ==}
+
   node-fetch@2.7.0:
     resolution: {integrity: sha512-c4FRfUm/dbcWZ7U+1Wq0AwCyFL+3nt2bEw05wfxSz+DWpWsitgmSgYmy2dQdWyKC1694ELPqMs/YzUSNozLt8A==}
     engines: {node: 4.x || >=6.0.0}
@@ -4887,6 +4911,14 @@ packages:
       react-native-gesture-handler: '>= 2.0.0'
       react-native-reanimated: '>= 2.0.0'
 
+  react-native-fast-tflite@3.0.1:
+    resolution: {integrity: sha512-88wNR/4iR8X0zuQtrpb1jRbF+X+hUqrD8cER4DhNJnbhA+3PuGz8SoP3n8WEhjYWDkGqTme2Ezk+mbeLiiE+6w==}
+    engines: {node: '>= 18'}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+      react-native-nitro-modules: '*'
+
   react-native-gesture-handler@3.3.0:
     resolution: {integrity: sha512-ZCTlJ09nE3GPbm7J74lvwpxmx1TQ/7MDlHZNLARVYTN82k21mJUJ7BmI9eWjEi8eevHiAudI5O1Cpnt0rJfoJA==}
     peerDependencies:
@@ -4895,6 +4927,22 @@ packages:
 
   react-native-is-edge-to-edge@1.3.1:
     resolution: {integrity: sha512-NIXU/iT5+ORyCc7p0z2nnlkouYKX425vuU1OEm6bMMtWWR9yvb+Xg5AZmImTKoF9abxCPqrKC3rOZsKzUYgYZA==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+
+  react-native-nitro-image@0.15.2:
+    resolution: {integrity: sha512-WiaGnORmfNIIqtRJW76TWYNet1YZx1MWDlSOxd0jfcIBN4KjkVVMDVpvO01eCfpxKVG0ez9nA2iLQkPVlGFj+A==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+      react-native-nitro-modules: '*'
+    peerDependenciesMeta:
+      react-native-nitro-modules:
+        optional: true
+
+  react-native-nitro-modules@0.37.2:
+    resolution: {integrity: sha512-Odnrq/p6/q0R01qZlkqeXu9VHHMuGEnZZmyxMvehEu6QiACNHhBCmAHgyBDqOSo9Lb3G0TscFAT+HG0uxsR/GA==}
     peerDependencies:
       react: '*'
       react-native: '*'
@@ -4924,11 +4972,51 @@ packages:
       react: '*'
       react-native: '*'
 
+  react-native-vision-camera-resizer@5.2.5:
+    resolution: {integrity: sha512-R5IxyMsJiUs6OEKFCNEBYy+vVALyHqfKf/7OLbLCgjMdW60FKodOxnQBaLicZY1byJdI12zklp3yYzN0aorJbA==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+      react-native-nitro-modules: '>=0.37.2'
+      react-native-vision-camera: '*'
+    peerDependenciesMeta:
+      react-native-nitro-modules:
+        optional: true
+
+  react-native-vision-camera-worklets@5.2.5:
+    resolution: {integrity: sha512-fksdeyLWTZ7k/0jJRa4cNDDSxh4ZNKZtPyqwpxzkRQPtXIEqI0v7DRcRIAXyKOiPteBJuB/uqXGUszN8xjlPzA==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+      react-native-nitro-modules: '>=0.37.2'
+      react-native-vision-camera: '*'
+      react-native-worklets: '*'
+    peerDependenciesMeta:
+      react-native-nitro-modules:
+        optional: true
+
+  react-native-vision-camera@5.2.5:
+    resolution: {integrity: sha512-gk1Jx3wwdfikkkdqCU/gLE7bqpMTfcEsYoNxIpmG4zOgKhj8bR4hk66jIyeK9ZOou7YqBo95rdm9kvoSD2MwVw==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
+      react-native-nitro-image: '*'
+      react-native-nitro-modules: '>=0.37.2'
+    peerDependenciesMeta:
+      react-native-nitro-modules:
+        optional: true
+
   react-native-web@0.21.4:
     resolution: {integrity: sha512-77B6KlalB4osNIck91TNFixPkYPsTbuNEvw8P7IV+4v4/5wZSBRKZnw0Zhx6YjuauDTz71gc8IW+fVhcBMjr5A==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
       react-dom: ^18.0.0 || ^19.0.0
+
+  react-native-worklets-core@1.6.3:
+    resolution: {integrity: sha512-r3Q40XQBccx/iAI5tlyiua+micvO1UGzzUOskNweZUXyfrrE+rb5aqxqruBPqXf90rO+bBiplylLMEAXCLTyGA==}
+    peerDependencies:
+      react: '*'
+      react-native: '*'
 
   react-native-worklets@0.13.0:
     resolution: {integrity: sha512-1OrhAeAKaZF4XrBa4YbPQbKzNOpjh52HDlId8e6ete1OCHNdAlrQHzG4gznJ225EAj3dgQXHViJvK51M9B52jQ==}
@@ -5226,6 +5314,9 @@ packages:
   stream-buffers@2.2.0:
     resolution: {integrity: sha512-uyQK/mx5QjHun80FLJTfaWE7JtwfRMKBLkMne6udYOmvH0CawotVa7TfgYHzAnpphn4+TweIx1QKMnRIbipmUg==}
     engines: {node: '>= 0.10.0'}
+
+  string-hash-64@1.0.3:
+    resolution: {integrity: sha512-D5OKWKvDhyVWWn2x5Y9b+37NUllks34q1dCDhk/vYcso9fmhs+Tl3KR/gE4v5UNj2UA35cnX4KdVVGkG1deKqw==}
 
   string-width@4.2.3:
     resolution: {integrity: sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g==}
@@ -10305,6 +10396,8 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
+  nitro-core@0.37.2: {}
+
   node-fetch@2.7.0:
     dependencies:
       whatwg-url: 5.0.0
@@ -10672,6 +10765,12 @@ snapshots:
       react-native-reanimated: 4.7.1(react-native-worklets@0.13.0(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
       use-latest-callback: 0.2.6(react@19.3.0)
 
+  react-native-fast-tflite@3.0.1(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      react: 19.3.0
+      react-native: 0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0)
+      react-native-nitro-modules: 0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+
   react-native-gesture-handler@3.3.0(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0):
     dependencies:
       '@types/react-test-renderer': 19.3.0
@@ -10681,6 +10780,19 @@ snapshots:
 
   react-native-is-edge-to-edge@1.3.1(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0):
     dependencies:
+      react: 19.3.0
+      react-native: 0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0)
+
+  react-native-nitro-image@0.15.2(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      react: 19.3.0
+      react-native: 0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0)
+    optionalDependencies:
+      react-native-nitro-modules: 0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+
+  react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      nitro-core: 0.37.2
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0)
 
@@ -10711,6 +10823,31 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0)
 
+  react-native-vision-camera-resizer@5.2.5(dgrx3zimxojqrmot7t6vwguehu):
+    dependencies:
+      react: 19.3.0
+      react-native: 0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0)
+      react-native-vision-camera: 5.2.5(react-native-nitro-image@0.15.2(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+    optionalDependencies:
+      react-native-nitro-modules: 0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+
+  react-native-vision-camera-worklets@5.2.5(dtammia6h2jxj3cvjutmbqxtla):
+    dependencies:
+      react: 19.3.0
+      react-native: 0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0)
+      react-native-vision-camera: 5.2.5(react-native-nitro-image@0.15.2(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+      react-native-worklets: 0.13.0(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+    optionalDependencies:
+      react-native-nitro-modules: 0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+
+  react-native-vision-camera@5.2.5(react-native-nitro-image@0.15.2(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      react: 19.3.0
+      react-native: 0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0)
+      react-native-nitro-image: 0.15.2(react-native-nitro-modules@0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+    optionalDependencies:
+      react-native-nitro-modules: 0.37.2(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0)
+
   react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0):
     dependencies:
       '@babel/runtime': 7.28.4
@@ -10725,6 +10862,12 @@ snapshots:
       styleq: 0.1.3
     transitivePeerDependencies:
       - encoding
+
+  react-native-worklets-core@1.6.3(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0):
+    dependencies:
+      react: 19.3.0
+      react-native: 0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0)
+      string-hash-64: 1.0.3
 
   react-native-worklets@0.13.0(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(react-native@0.88.1(@babel/core@7.28.5)(@react-native/metro-config@0.88.1(@babel/core@7.28.5))(@types/react@19.3.2)(react@19.3.0))(react@19.3.0):
     dependencies:
@@ -11104,6 +11247,8 @@ snapshots:
       internal-slot: 1.1.0
 
   stream-buffers@2.2.0: {}
+
+  string-hash-64@1.0.3: {}
 
   string-width@4.2.3:
     dependencies:

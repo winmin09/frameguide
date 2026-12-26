@@ -114,6 +114,13 @@ const config: ExpoConfig & { logoUrl?: string } = {
       },
     ],
     [
+      "react-native-fast-tflite",
+      {
+        enableCoreMLDelegate: true,
+        enableAndroidGpuLibraries: true,
+      },
+    ],
+    [
       "expo-audio",
       {
         microphonePermission: "Allow $(PRODUCT_NAME) to access your microphone.",

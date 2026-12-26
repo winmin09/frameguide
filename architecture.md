@@ -51,7 +51,7 @@ Editorial camera utility: 포토그래퍼의 뷰파인더와 편집 매거진의
 Guide Mint #9FE6D1.
 
 ## Runtime
-Expo Router + React Native + TypeScript. 네이티브에서는 `expo-camera`로 실제 카메라 권한과 프리뷰를 사용하고, `expo-sensors`의 기기 움직임으로 수평·기울기 힌트를 계산한다. 웹에서는 검색한 레퍼런스 이미지를 데모 프리뷰로 사용한다. 외부 AI 서버로 이미지를 전송하지 않는다.
+Expo Router + React Native + TypeScript. 기존 촬영/폴백 경로는 `expo-camera`로 유지하고, 네이티브 실시간 경로는 Expo Development Build에서 `react-native-vision-camera` 5의 `useFrameOutput`으로 프레임을 받는다. `react-native-vision-camera-resizer`가 프레임을 256×256 RGB 텐서로 변환하고 `react-native-fast-tflite`가 로컬 `selfie-segmentation.tflite`를 CoreML/Android GPU delegate 후보로 실행한다. 웹에서는 네이티브 모듈을 로드하지 않고 기존 레퍼런스 이미지 데모를 사용한다. 외부 AI 서버로 이미지를 전송하지 않는다.
 
 ## On-device recognition boundary
-`@infinitered/react-native-mlkit-face-detection`의 `FaceDetectionProvider`를 루트에 연결하고, 촬영된 로컬 이미지에 대해 얼굴 프레임과 contour points를 받아 `DetectedOutline`에서 민트 점·박스로 표시한다. 사물 모드에서는 `@infinitered/react-native-mlkit-object-detection` 기본 모델을 로드해 첫 피사체 바운딩박스를 표시한다. 외곽선 결과는 동일한 화면 좌표계로 전달하고, 구도 점수는 눈 위치·피사체 점유율·수직선·여백 규칙을 로컬에서 계산한다. 웹 프리뷰와 권한 거부 상태에서는 기존 데모 가이드가 안전한 폴백으로 남는다. ML Kit 패키지는 카메라/모듈이 포함된 네이티브 개발 빌드에서 검증한다.
+`@infinitered/react-native-mlkit-face-detection`의 `FaceDetectionProvider`를 루트에 연결하고, 촬영된 로컬 이미지에 대해 얼굴 프레임과 contour points를 받아 `DetectedOutline`에서 민트 점·박스로 표시한다. 사물 모드에서는 `@infinitered/react-native-mlkit-object-detection` 기본 모델을 로드해 첫 피사체 바운딩박스를 표시한다. 실시간 native 경로의 `components/realtime-camera.native.tsx`는 세그멘테이션 mask의 threshold boundary를 다운샘플링해 정규화된 bounds로 JS UI에 전달한다. 현재 모델은 사람 전경용이므로 사물 모드의 범용 실루엣은 ML Kit 촬영 후 바운딩박스 폴백으로 남긴다. 외곽선 결과는 동일한 화면 좌표계로 전달하고, 구도 점수는 눈 위치·피사체 점유율·수직선·여백 규칙을 로컬에서 계산한다. 웹 프리뷰와 권한 거부 상태에서는 기존 데모 가이드가 안전한 폴백으로 남는다. 실제 프레임 카메라와 모델은 Expo Go가 아닌 iOS/Android Development Build에서 검증한다.
