@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useFacesInPhoto, detectObjects, loadDefaultModel } from "@/lib/on-device-detection";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { StatusBar } from "expo-status-bar";
 import { DeviceMotion } from "expo-sensors";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Image,
   Platform,
@@ -16,6 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type SubjectMode = "person" | "object";
 type FilterKey = "natural" | "warm" | "cool" | "mono";
+type PhotoSize = { width: number; height: number };
+type DetectionFrame = { origin: { x: number; y: number }; size: { x: number; y: number } };
 
 const COLORS = {
   ink: "#0D1B2A",
@@ -116,6 +119,43 @@ function FilterChip({
   );
 }
 
+function DetectedOutline({
+  mode,
+  face,
+  objectFrame,
+  photoSize,
+}: {
+  mode: SubjectMode;
+  face?: { frame: DetectionFrame; contours: Array<{ points: Array<{ x: number; y: number }> | null }> };
+  objectFrame?: DetectionFrame;
+  photoSize?: PhotoSize;
+}) {
+  if (!photoSize) return null;
+  const frame = mode === "person" ? face?.frame : objectFrame;
+  if (!frame) return null;
+  const left = (frame.origin.x / photoSize.width) * 100;
+  const top = (frame.origin.y / photoSize.height) * 100;
+  const width = (frame.size.x / photoSize.width) * 100;
+  const height = (frame.size.y / photoSize.height) * 100;
+  const contourPoints = mode === "person" ? face?.contours.flatMap((contour) => contour.points ?? []) : [];
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={[styles.detectedBox, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }]} />
+      {contourPoints?.map((point, index) => (
+        <View
+          key={`${point.x}-${point.y}-${index}`}
+          style={[styles.contourPoint, { left: `${(point.x / photoSize.width) * 100}%`, top: `${(point.y / photoSize.height) * 100}%` }]}
+        />
+      ))}
+      <View style={styles.detectedLabel}>
+        <View style={styles.detectedLiveDot} />
+        <Text style={styles.detectedLabelText}>{mode === "person" ? "기기 인식 · 얼굴 윤곽" : "기기 인식 · 피사체 영역"}</Text>
+      </View>
+    </View>
+  );
+}
+
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <View style={styles.stat}>
@@ -127,18 +167,51 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const cameraRef = useRef<CameraView | null>(null);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [mode, setMode] = useState<SubjectMode>("object");
   const [filter, setFilter] = useState<FilterKey>("natural");
   const [showGuides, setShowGuides] = useState(true);
   const [shotSaved, setShotSaved] = useState(false);
   const [tilt, setTilt] = useState(0);
+  const [capturedUri, setCapturedUri] = useState<string>();
+  const [photoSize, setPhotoSize] = useState<PhotoSize>();
+  const [objectFrame, setObjectFrame] = useState<DetectionFrame>();
+  const [detectionBusy, setDetectionBusy] = useState(false);
+  const { faces } = useFacesInPhoto(capturedUri);
   const copy = SUBJECT_COPY[mode];
   const selectedFilter = FILTERS.find((item) => item.key === filter) ?? FILTERS[0];
   const cameraActive = Platform.OS !== "web" && cameraPermission?.granted === true;
   const angleText = mode === "object" && Math.abs(tilt) >= 2
     ? `수평을 ${tilt > 0 ? "왼쪽" : "오른쪽"}으로 ${Math.abs(tilt).toFixed(1)}°`
     : copy.angle;
+
+  const handleCapture = async () => {
+    if (shotSaved) {
+      setShotSaved(false);
+      setCapturedUri(undefined);
+      setObjectFrame(undefined);
+      return;
+    }
+    setShotSaved(true);
+    if (!cameraActive || !cameraRef.current) return;
+    try {
+      setDetectionBusy(true);
+      const photo = await cameraRef.current.takePictureAsync({ quality: 0.72, skipProcessing: false });
+      if (!photo?.uri) return;
+      setCapturedUri(photo.uri);
+      if (photo.width && photo.height) setPhotoSize({ width: photo.width, height: photo.height });
+      if (mode === "object") {
+        await loadDefaultModel({ detectorMode: "singleImage", shouldEnableClassification: true, shouldEnableMultipleObjects: true });
+        const objects = await detectObjects("default", photo.uri);
+        setObjectFrame(objects[0]?.frame);
+      }
+    } catch {
+      // If a native model is not present in the current build, retain the rule-based guide.
+    } finally {
+      setDetectionBusy(false);
+    }
+  };
 
   useEffect(() => {
     setShotSaved(false);
@@ -223,13 +296,14 @@ export default function HomeScreen() {
             <Ionicons name="ellipsis-horizontal" size={20} color={COLORS.cream} />
           </View>
           {cameraActive ? (
-            <CameraView facing="back" style={styles.previewImage} />
+            <CameraView ref={cameraRef} facing="back" style={styles.previewImage} />
           ) : (
             <Image source={imageSource} style={[styles.previewImage, filter === "mono" && styles.monoImage]} resizeMode="cover" />
           )}
           <View style={[styles.previewTint, { backgroundColor: selectedFilter.tint }]} />
           <View style={styles.previewVignette} />
           <GuideOverlay mode={mode} visible={showGuides} />
+          <DetectedOutline mode={mode} face={faces[0]} objectFrame={objectFrame} photoSize={photoSize} />
 
           <View style={styles.scorePill}>
             <View style={styles.scoreRing}>
@@ -270,7 +344,7 @@ export default function HomeScreen() {
               <Ionicons name="checkmark-circle" size={15} color={COLORS.mint} />
               <Text style={styles.alignText}>{copy.hint}</Text>
             </View>
-            <Text style={styles.modeMeta}>{copy.label} · 자동 인식</Text>
+            <Text style={styles.modeMeta}>{copy.label} · {capturedUri ? "기기 분석 완료" : "촬영 후 기기 분석"}</Text>
           </View>
         </View>
 
@@ -322,7 +396,7 @@ export default function HomeScreen() {
             <Pressable
               accessibilityLabel={shotSaved ? "다시 촬영" : "사진 촬영"}
               accessibilityRole="button"
-              onPress={() => setShotSaved((value) => !value)}
+              onPress={handleCapture}
               style={[styles.captureButton, shotSaved && styles.captureButtonSaved]}
             >
               <View style={styles.captureInner}>
@@ -331,7 +405,7 @@ export default function HomeScreen() {
             </Pressable>
             <View style={styles.captureHintWrap}>
               <Text style={styles.captureHintKicker}>{shotSaved ? "SAVED" : "READY"}</Text>
-              <Text style={styles.captureHint}>{shotSaved ? "촬영 완료" : "눌러서 촬영"}</Text>
+              <Text style={styles.captureHint}>{detectionBusy ? "분석 중" : shotSaved ? "촬영 완료" : "눌러서 촬영"}</Text>
             </View>
           </View>
 
@@ -497,6 +571,46 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 0,
     top: 0,
+  },
+  detectedBox: {
+    borderColor: COLORS.mint,
+    borderRadius: 18,
+    borderWidth: 2,
+    position: "absolute",
+  },
+  contourPoint: {
+    backgroundColor: COLORS.mint,
+    borderColor: COLORS.ink,
+    borderRadius: 3,
+    borderWidth: 1,
+    height: 6,
+    marginLeft: -3,
+    marginTop: -3,
+    position: "absolute",
+    width: 6,
+  },
+  detectedLabel: {
+    alignItems: "center",
+    backgroundColor: COLORS.mint,
+    borderRadius: 13,
+    flexDirection: "row",
+    gap: 6,
+    left: 15,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    position: "absolute",
+    top: 102,
+  },
+  detectedLiveDot: {
+    backgroundColor: COLORS.ink,
+    borderRadius: 4,
+    height: 7,
+    width: 7,
+  },
+  detectedLabelText: {
+    color: COLORS.ink,
+    fontSize: 10,
+    fontWeight: "800",
   },
   previewTopBar: {
     alignItems: "center",
