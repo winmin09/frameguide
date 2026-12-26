@@ -13,7 +13,15 @@ import { Platform, StyleSheet, Text, View } from "react-native";
 import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
 import { useSharedValue } from "react-native-reanimated";
 
-export type RealtimeBounds = { left: number; top: number; right: number; bottom: number; confidence: number };
+export type RealtimePoint = { x: number; y: number };
+export type RealtimeBounds = {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  confidence: number;
+  points: RealtimePoint[];
+};
 
 export type RealtimeCameraRef = {
   takePicture: () => Promise<{ uri: string; width: number; height: number }>;
@@ -37,6 +45,8 @@ function findMaskBounds(values: Float32Array, threshold: number): RealtimeBounds
   let bottom = -1;
   let sum = 0;
   let count = 0;
+  const rowCount = 16;
+  const rowEdges = Array.from({ length: rowCount }, () => ({ left: side, right: -1, y: 0 }));
 
   for (let y = 0; y < side; y += 2) {
     for (let x = 0; x < side; x += 2) {
@@ -48,16 +58,30 @@ function findMaskBounds(values: Float32Array, threshold: number): RealtimeBounds
       bottom = Math.max(bottom, y);
       sum += value;
       count += 1;
+      const row = Math.min(rowCount - 1, Math.floor((y / side) * rowCount));
+      const edge = rowEdges[row];
+      edge.left = Math.min(edge.left, x);
+      edge.right = Math.max(edge.right, x);
+      edge.y = y;
     }
   }
 
   if (count < 12 || right < left || bottom < top) return null;
+  const points = [
+    ...rowEdges.filter((edge) => edge.right >= edge.left).map((edge) => ({ x: edge.left / side, y: edge.y / side })),
+    ...rowEdges
+      .filter((edge) => edge.right >= edge.left)
+      .reverse()
+      .map((edge) => ({ x: edge.right / side, y: edge.y / side })),
+  ];
+
   return {
     left: left / side,
     top: top / side,
     right: (right + 1) / side,
     bottom: (bottom + 1) / side,
     confidence: sum / count,
+    points,
   };
 }
 

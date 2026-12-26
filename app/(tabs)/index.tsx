@@ -5,6 +5,7 @@ import { useCameraPermissions } from "expo-camera";
 import { StatusBar } from "expo-status-bar";
 import { DeviceMotion } from "expo-sensors";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Svg, { Polyline } from "react-native-svg";
 import {
   Image,
   Platform,
@@ -166,7 +167,17 @@ function RealtimeOutline({ bounds, visible }: { bounds?: RealtimeBounds; visible
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={[styles.realtimeBox, { left, top, width, height }]} />
+      <Svg width="100%" height="100%" viewBox="0 0 100 100" style={StyleSheet.absoluteFill}>
+        <Polyline
+          points={bounds.points.map((point) => `${point.x * 100},${point.y * 100}`).join(" ")}
+          fill="none"
+          stroke={COLORS.mint}
+          strokeWidth={0.75}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      </Svg>
+      <View style={[styles.realtimeAnchor, { left, top, width, height }]} />
       <View style={styles.realtimeLabel}>
         <View style={styles.detectedLiveDot} />
         <Text style={styles.realtimeLabelText}>LIVE · 기기 내 세그멘테이션</Text>
@@ -605,10 +616,11 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     position: "absolute",
   },
-  realtimeBox: {
+  realtimeAnchor: {
     borderColor: COLORS.mint,
     borderRadius: 18,
-    borderWidth: 2,
+    borderWidth: 1,
+    opacity: 0.28,
     position: "absolute",
   },
   realtimeLabel: {

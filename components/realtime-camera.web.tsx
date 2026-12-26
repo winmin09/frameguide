@@ -1,7 +1,15 @@
 import { forwardRef, useImperativeHandle } from "react";
 import type { ReactNode } from "react";
 
-export type RealtimeBounds = { left: number; top: number; right: number; bottom: number; confidence: number };
+export type RealtimePoint = { x: number; y: number };
+export type RealtimeBounds = {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  confidence: number;
+  points: RealtimePoint[];
+};
 export type RealtimeCameraRef = {
   takePicture: () => Promise<{ uri: string; width: number; height: number }>;
 };
