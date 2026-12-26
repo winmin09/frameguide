@@ -1,48 +1,925 @@
-import { ScrollView, Text, View, TouchableOpacity } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useMemo, useState } from "react";
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ScreenContainer } from "@/components/screen-container";
+type SubjectMode = "person" | "object";
+type FilterKey = "natural" | "warm" | "cool" | "mono";
 
-/**
- * Home Screen - NativeWind Example
- *
- * This template uses NativeWind (Tailwind CSS for React Native).
- * You can use familiar Tailwind classes directly in className props.
- *
- * Key patterns:
- * - Use `className` instead of `style` for most styling
- * - Theme colors: use tokens directly (bg-background, text-foreground, bg-primary, etc.); no dark: prefix needed
- * - Responsive: standard Tailwind breakpoints work on web
- * - Custom colors defined in tailwind.config.js
- */
-export default function HomeScreen() {
+const COLORS = {
+  ink: "#0D1B2A",
+  inkSoft: "#16283A",
+  cream: "#F5F1E8",
+  paper: "#FCFAF5",
+  muted: "#84909A",
+  line: "rgba(245, 241, 232, 0.25)",
+  mint: "#9FE6D1",
+  coral: "#FF8D70",
+  coralSoft: "#FFE4DC",
+};
+
+const FILTERS: Array<{ key: FilterKey; label: string; tint: string }> = [
+  { key: "natural", label: "자연스럽게", tint: "rgba(245,241,232,0.04)" },
+  { key: "warm", label: "따뜻하게", tint: "rgba(255,164,106,0.21)" },
+  { key: "cool", label: "차갑게", tint: "rgba(117,190,224,0.20)" },
+  { key: "mono", label: "흑백", tint: "rgba(12,18,24,0.52)" },
+];
+
+const SUBJECT_COPY: Record<
+  SubjectMode,
+  {
+    label: string;
+    shortLabel: string;
+    score: string;
+    angle: string;
+    hint: string;
+    helper: string;
+    image: number;
+  }
+> = {
+  person: {
+    label: "인물",
+    shortLabel: "인물",
+    score: "94",
+    angle: "눈을 상단 1/3선에",
+    hint: "시선 방향에 여백을 남겨보세요",
+    helper: "얼굴이 향한 쪽으로 공간을 남기면 사진이 더 자연스럽게 열려요.",
+    image: 0,
+  },
+  object: {
+    label: "사물",
+    shortLabel: "사물",
+    score: "92",
+    angle: "카메라를 4° 낮춰",
+    hint: "수직선을 곧게 맞춰보세요",
+    helper: "피사체를 프레임의 70%로 잡고, 바닥선과 수직을 맞추면 안정적이에요.",
+    image: 1,
+  },
+};
+
+function CornerMark({ position }: { position: "tl" | "tr" | "bl" | "br" }) {
+  return <View style={[styles.corner, styles[`corner_${position}`]]} />;
+}
+
+function GuideOverlay({ mode, visible }: { mode: SubjectMode; visible: boolean }) {
+  if (!visible) return null;
+
   return (
-    <ScreenContainer className="p-6">
-      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <View className="flex-1 gap-8">
-          {/* Hero Section */}
-          <View className="items-center gap-2">
-            <Text className="text-4xl font-bold text-foreground">Welcome</Text>
-            <Text className="text-base text-muted text-center">
-              Edit app/(tabs)/index.tsx to get started
-            </Text>
-          </View>
-
-          {/* Example Card */}
-          <View className="w-full max-w-sm self-center bg-surface rounded-2xl p-6 shadow-sm border border-border">
-            <Text className="text-lg font-semibold text-foreground mb-2">NativeWind Ready</Text>
-            <Text className="text-sm text-muted leading-relaxed">
-              Use Tailwind CSS classes directly in your React Native components.
-            </Text>
-          </View>
-
-          {/* Example Button */}
-          <View className="items-center">
-            <TouchableOpacity className="bg-primary px-6 py-3 rounded-full active:opacity-80">
-              <Text className="text-background font-semibold">Get Started</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </ScrollView>
-    </ScreenContainer>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={styles.gridVerticalLeft} />
+      <View style={styles.gridVerticalRight} />
+      <View style={styles.gridHorizontalTop} />
+      <View style={styles.gridHorizontalBottom} />
+      <View style={[styles.subjectOutline, mode === "person" ? styles.personOutline : styles.objectOutline]}>
+        <CornerMark position="tl" />
+        <CornerMark position="tr" />
+        <CornerMark position="bl" />
+        <CornerMark position="br" />
+        <View style={styles.outlineDot} />
+      </View>
+      <View style={styles.crosshairHorizontal} />
+      <View style={styles.crosshairVertical} />
+      <View style={styles.crosshairDot} />
+    </View>
   );
 }
+
+function FilterChip({
+  active,
+  label,
+  onPress,
+}: {
+  active: boolean;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={[styles.filterChip, active && styles.filterChipActive]}
+    >
+      <Text style={[styles.filterText, active && styles.filterTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
+export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
+  const [mode, setMode] = useState<SubjectMode>("object");
+  const [filter, setFilter] = useState<FilterKey>("natural");
+  const [showGuides, setShowGuides] = useState(true);
+  const [shotSaved, setShotSaved] = useState(false);
+  const copy = SUBJECT_COPY[mode];
+  const selectedFilter = FILTERS.find((item) => item.key === filter) ?? FILTERS[0];
+
+  useEffect(() => {
+    setShotSaved(false);
+  }, [mode, filter]);
+
+  const imageSource = useMemo(
+    () => (mode === "person" ? require("../../assets/images/guide-person.jpg") : require("../../assets/images/guide-object.jpg")),
+    [mode],
+  );
+
+  return (
+    <View style={styles.screen}>
+      <StatusBar style="light" />
+      <View style={[styles.safeArea, { paddingTop: Math.max(insets.top, 18) }]}>
+        <View style={styles.header}>
+          <View style={styles.brandRow}>
+            <View style={styles.brandMark}>
+              <View style={styles.brandDot} />
+            </View>
+            <View>
+              <Text style={styles.wordmark}>FrameGuide</Text>
+              <Text style={styles.wordmarkSub}>사진가의 눈을 빌려드려요</Text>
+            </View>
+          </View>
+          <Pressable
+            accessibilityLabel="가이드 표시 전환"
+            accessibilityRole="button"
+            onPress={() => setShowGuides((value) => !value)}
+            style={[styles.guideToggle, showGuides && styles.guideToggleActive]}
+          >
+            <Ionicons name="scan-outline" size={16} color={showGuides ? COLORS.ink : COLORS.cream} />
+            <Text style={[styles.guideToggleText, showGuides && styles.guideToggleTextActive]}>
+              {showGuides ? "가이드 ON" : "가이드 OFF"}
+            </Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.modeRow}>
+          <View>
+            <Text style={styles.eyebrow}>SMART VIEWFINDER / 01</Text>
+            <Text style={styles.title}>좋은 사진은{`\n`}찍기 전에 보입니다.</Text>
+          </View>
+          <View style={styles.modeSwitch}>
+            {(["person", "object"] as SubjectMode[]).map((item) => (
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                accessibilityState={{ selected: mode === item }}
+                onPress={() => setMode(item)}
+                style={[styles.modeButton, mode === item && styles.modeButtonActive]}
+              >
+                <Ionicons
+                  name={item === "person" ? "person-outline" : "cube-outline"}
+                  size={14}
+                  color={mode === item ? COLORS.ink : COLORS.muted}
+                />
+                <Text style={[styles.modeButtonText, mode === item && styles.modeButtonTextActive]}>
+                  {item === "person" ? "인물" : "사물"}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.previewShell}>
+          <View style={styles.previewTopBar}>
+            <View style={styles.livePill}>
+              <View style={styles.liveDot} />
+              <Text style={styles.liveText}>LIVE GUIDE</Text>
+            </View>
+            <Text style={styles.previewMeta}>4 : 3  ·  1x</Text>
+            <Ionicons name="ellipsis-horizontal" size={20} color={COLORS.cream} />
+          </View>
+          <Image source={imageSource} style={[styles.previewImage, filter === "mono" && styles.monoImage]} resizeMode="cover" />
+          <View style={[styles.previewTint, { backgroundColor: selectedFilter.tint }]} />
+          <View style={styles.previewVignette} />
+          <GuideOverlay mode={mode} visible={showGuides} />
+
+          <View style={styles.scorePill}>
+            <View style={styles.scoreRing}>
+              <Text style={styles.score}>{copy.score}</Text>
+            </View>
+            <View>
+              <Text style={styles.scoreKicker}>COMPOSITION</Text>
+              <Text style={styles.scoreLabel}>아주 좋아요</Text>
+            </View>
+          </View>
+
+          <View style={styles.angleCard}>
+            <View style={styles.angleIcon}>
+              <Ionicons name="arrow-down-outline" size={18} color={COLORS.ink} />
+            </View>
+            <View style={styles.angleCopy}>
+              <Text style={styles.angleKicker}>NEXT MOVE</Text>
+              <Text style={styles.angleText}>{copy.angle}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={COLORS.ink} />
+          </View>
+
+          <View style={styles.previewBottomMeta}>
+            <View style={styles.alignPill}>
+              <Ionicons name="checkmark-circle" size={15} color={COLORS.mint} />
+              <Text style={styles.alignText}>{copy.hint}</Text>
+            </View>
+            <Text style={styles.modeMeta}>{copy.label} · 자동 인식</Text>
+          </View>
+        </View>
+
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.controlsContent}>
+          <View style={styles.tipHeader}>
+            <View style={styles.tipTitleRow}>
+              <View style={styles.tipIcon}>
+                <Ionicons name="sparkles-outline" size={16} color={COLORS.ink} />
+              </View>
+              <View>
+                <Text style={styles.tipKicker}>PHOTOGRAPHER'S TIP</Text>
+                <Text style={styles.tipTitle}>한 가지만 바꿔보세요</Text>
+              </View>
+            </View>
+            <Text style={styles.tipCount}>01 / 03</Text>
+          </View>
+          <Text style={styles.tipBody}>{copy.helper}</Text>
+
+          <View style={styles.statsRow}>
+            <Stat value="70%" label="피사체 크기" />
+            <View style={styles.statDivider} />
+            <Stat value="+4°" label="권장 앵글" />
+            <View style={styles.statDivider} />
+            <Stat value="1/3" label="시선 위치" />
+          </View>
+
+          <View style={styles.filterSection}>
+            <View style={styles.filterHeader}>
+              <Text style={styles.sectionTitle}>필터</Text>
+              <Text style={styles.sectionMeta}>촬영 전에 골라보세요</Text>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+              {FILTERS.map((item) => (
+                <FilterChip key={item.key} label={item.label} active={filter === item.key} onPress={() => setFilter(item.key)} />
+              ))}
+            </ScrollView>
+          </View>
+
+          <View style={styles.captureRow}>
+            <Pressable
+              accessibilityLabel="최근 사진"
+              accessibilityRole="button"
+              style={styles.secondaryAction}
+              onPress={() => setShotSaved(false)}
+            >
+              <Ionicons name="images-outline" size={22} color={COLORS.cream} />
+              <Text style={styles.secondaryActionText}>최근 사진</Text>
+            </Pressable>
+            <Pressable
+              accessibilityLabel={shotSaved ? "다시 촬영" : "사진 촬영"}
+              accessibilityRole="button"
+              onPress={() => setShotSaved((value) => !value)}
+              style={[styles.captureButton, shotSaved && styles.captureButtonSaved]}
+            >
+              <View style={styles.captureInner}>
+                <Ionicons name={shotSaved ? "checkmark" : "camera"} size={26} color={COLORS.ink} />
+              </View>
+            </Pressable>
+            <View style={styles.captureHintWrap}>
+              <Text style={styles.captureHintKicker}>{shotSaved ? "SAVED" : "READY"}</Text>
+              <Text style={styles.captureHint}>{shotSaved ? "촬영 완료" : "눌러서 촬영"}</Text>
+            </View>
+          </View>
+
+          {shotSaved ? (
+            <View style={styles.savedCard}>
+              <View style={styles.savedIcon}>
+                <Ionicons name="checkmark" size={17} color={COLORS.ink} />
+              </View>
+              <View style={styles.savedCopy}>
+                <Text style={styles.savedTitle}>좋은 구도로 저장했어요</Text>
+                <Text style={styles.savedBody}>필터는 ‘{FILTERS.find((item) => item.key === filter)?.label}’로 적용됐어요.</Text>
+              </View>
+              <Ionicons name="arrow-forward" size={17} color={COLORS.ink} />
+            </View>
+          ) : null}
+        </ScrollView>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: COLORS.ink,
+  },
+  safeArea: {
+    flex: 1,
+    paddingHorizontal: 18,
+  },
+  header: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 22,
+  },
+  brandRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 10,
+  },
+  brandMark: {
+    alignItems: "center",
+    borderColor: COLORS.mint,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    height: 28,
+    justifyContent: "center",
+    width: 28,
+  },
+  brandDot: {
+    backgroundColor: COLORS.mint,
+    borderRadius: 5,
+    height: 8,
+    width: 8,
+  },
+  wordmark: {
+    color: COLORS.cream,
+    fontSize: 17,
+    fontWeight: "800",
+    letterSpacing: -0.4,
+  },
+  wordmarkSub: {
+    color: "#91A0AC",
+    fontSize: 10,
+    letterSpacing: 0.25,
+    marginTop: 2,
+  },
+  guideToggle: {
+    alignItems: "center",
+    borderColor: "rgba(245,241,232,0.28)",
+    borderRadius: 20,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  guideToggleActive: {
+    backgroundColor: COLORS.mint,
+    borderColor: COLORS.mint,
+  },
+  guideToggleText: {
+    color: COLORS.cream,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  guideToggleTextActive: {
+    color: COLORS.ink,
+  },
+  modeRow: {
+    alignItems: "flex-end",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 16,
+  },
+  eyebrow: {
+    color: COLORS.mint,
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 1.8,
+    marginBottom: 7,
+  },
+  title: {
+    color: COLORS.cream,
+    fontSize: 24,
+    fontWeight: "800",
+    letterSpacing: -0.8,
+    lineHeight: 29,
+  },
+  modeSwitch: {
+    backgroundColor: COLORS.inkSoft,
+    borderRadius: 14,
+    flexDirection: "row",
+    padding: 3,
+  },
+  modeButton: {
+    alignItems: "center",
+    borderRadius: 11,
+    flexDirection: "row",
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 8,
+  },
+  modeButtonActive: {
+    backgroundColor: COLORS.cream,
+  },
+  modeButtonText: {
+    color: COLORS.muted,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  modeButtonTextActive: {
+    color: COLORS.ink,
+  },
+  previewShell: {
+    backgroundColor: "#304A50",
+    borderRadius: 24,
+    height: 330,
+    overflow: "hidden",
+    position: "relative",
+  },
+  previewImage: {
+    height: "100%",
+    position: "absolute",
+    width: "100%",
+  },
+  monoImage: {
+    filter: "grayscale(1)",
+  } as never,
+  previewTint: {
+    bottom: 0,
+    left: 0,
+    opacity: 0.85,
+    position: "absolute",
+    right: 0,
+    top: 0,
+  },
+  previewVignette: {
+    bottom: 0,
+    backgroundColor: "rgba(4, 13, 20, 0.18)",
+    left: 0,
+    position: "absolute",
+    right: 0,
+    top: 0,
+  },
+  previewTopBar: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    left: 15,
+    position: "absolute",
+    right: 15,
+    top: 15,
+    zIndex: 3,
+  },
+  livePill: {
+    alignItems: "center",
+    backgroundColor: "rgba(13,27,42,0.62)",
+    borderRadius: 15,
+    flexDirection: "row",
+    gap: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+  },
+  liveDot: {
+    backgroundColor: COLORS.coral,
+    borderRadius: 4,
+    height: 7,
+    width: 7,
+  },
+  liveText: {
+    color: COLORS.cream,
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 1.1,
+  },
+  previewMeta: {
+    color: "rgba(245,241,232,0.88)",
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.2,
+  },
+  gridVerticalLeft: {
+    borderRightColor: "rgba(245,241,232,0.26)",
+    borderRightWidth: 1,
+    bottom: 0,
+    left: "33.33%",
+    position: "absolute",
+    top: 0,
+  },
+  gridVerticalRight: {
+    borderRightColor: "rgba(245,241,232,0.26)",
+    borderRightWidth: 1,
+    bottom: 0,
+    left: "66.66%",
+    position: "absolute",
+    top: 0,
+  },
+  gridHorizontalTop: {
+    borderBottomColor: "rgba(245,241,232,0.26)",
+    borderBottomWidth: 1,
+    left: 0,
+    position: "absolute",
+    right: 0,
+    top: "33.33%",
+  },
+  gridHorizontalBottom: {
+    borderBottomColor: "rgba(245,241,232,0.26)",
+    borderBottomWidth: 1,
+    bottom: "33.33%",
+    left: 0,
+    position: "absolute",
+    right: 0,
+  },
+  subjectOutline: {
+    borderColor: COLORS.mint,
+    borderWidth: 1.5,
+    left: "50%",
+    position: "absolute",
+    top: "50%",
+    transform: [{ translateX: -76 }, { translateY: -112 }],
+    width: 152,
+  },
+  objectOutline: {
+    borderRadius: 80,
+    height: 210,
+  },
+  personOutline: {
+    borderRadius: 76,
+    height: 225,
+  },
+  corner: {
+    borderColor: COLORS.mint,
+    height: 12,
+    position: "absolute",
+    width: 12,
+  },
+  corner_tl: {
+    borderBottomWidth: 0,
+    borderRightWidth: 0,
+    left: -2,
+    top: -2,
+  },
+  corner_tr: {
+    borderBottomWidth: 0,
+    borderLeftWidth: 0,
+    right: -2,
+    top: -2,
+  },
+  corner_bl: {
+    borderRightWidth: 0,
+    borderTopWidth: 0,
+    bottom: -2,
+    left: -2,
+  },
+  corner_br: {
+    borderLeftWidth: 0,
+    borderTopWidth: 0,
+    bottom: -2,
+    right: -2,
+  },
+  outlineDot: {
+    backgroundColor: COLORS.mint,
+    borderRadius: 4,
+    height: 8,
+    left: "50%",
+    marginLeft: -4,
+    marginTop: -4,
+    position: "absolute",
+    top: "50%",
+    width: 8,
+  },
+  crosshairHorizontal: {
+    backgroundColor: "rgba(159,230,209,0.7)",
+    height: 1,
+    left: "50%",
+    marginLeft: -18,
+    position: "absolute",
+    top: "50%",
+    width: 36,
+  },
+  crosshairVertical: {
+    backgroundColor: "rgba(159,230,209,0.7)",
+    height: 36,
+    left: "50%",
+    marginLeft: -0.5,
+    marginTop: -18,
+    position: "absolute",
+    top: "50%",
+    width: 1,
+  },
+  crosshairDot: {
+    backgroundColor: COLORS.mint,
+    borderRadius: 2,
+    height: 4,
+    left: "50%",
+    marginLeft: -2,
+    marginTop: -2,
+    position: "absolute",
+    top: "50%",
+    width: 4,
+  },
+  scorePill: {
+    alignItems: "center",
+    backgroundColor: "rgba(13,27,42,0.76)",
+    borderRadius: 18,
+    flexDirection: "row",
+    gap: 9,
+    left: 15,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    position: "absolute",
+    top: 54,
+    zIndex: 3,
+  },
+  scoreRing: {
+    alignItems: "center",
+    backgroundColor: COLORS.mint,
+    borderRadius: 18,
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  score: {
+    color: COLORS.ink,
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  scoreKicker: {
+    color: COLORS.mint,
+    fontSize: 8,
+    fontWeight: "800",
+    letterSpacing: 1.1,
+  },
+  scoreLabel: {
+    color: COLORS.cream,
+    fontSize: 11,
+    fontWeight: "700",
+    marginTop: 3,
+  },
+  angleCard: {
+    alignItems: "center",
+    backgroundColor: COLORS.cream,
+    borderRadius: 17,
+    bottom: 68,
+    flexDirection: "row",
+    left: 15,
+    paddingHorizontal: 9,
+    paddingVertical: 9,
+    position: "absolute",
+    right: 15,
+    zIndex: 3,
+  },
+  angleIcon: {
+    alignItems: "center",
+    backgroundColor: COLORS.coral,
+    borderRadius: 12,
+    height: 34,
+    justifyContent: "center",
+    width: 34,
+  },
+  angleCopy: {
+    flex: 1,
+    marginLeft: 10,
+  },
+  angleKicker: {
+    color: "#7E6C65",
+    fontSize: 8,
+    fontWeight: "800",
+    letterSpacing: 1.2,
+  },
+  angleText: {
+    color: COLORS.ink,
+    fontSize: 13,
+    fontWeight: "800",
+    marginTop: 3,
+  },
+  previewBottomMeta: {
+    alignItems: "flex-end",
+    bottom: 15,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    left: 15,
+    position: "absolute",
+    right: 15,
+    zIndex: 3,
+  },
+  alignPill: {
+    alignItems: "center",
+    backgroundColor: "rgba(13,27,42,0.74)",
+    borderRadius: 13,
+    flexDirection: "row",
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+  },
+  alignText: {
+    color: COLORS.cream,
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  modeMeta: {
+    color: "rgba(245,241,232,0.72)",
+    fontSize: 10,
+    fontWeight: "600",
+  },
+  controlsContent: {
+    paddingBottom: 28,
+    paddingTop: 18,
+  },
+  tipHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  tipTitleRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 9,
+  },
+  tipIcon: {
+    alignItems: "center",
+    backgroundColor: COLORS.mint,
+    borderRadius: 11,
+    height: 30,
+    justifyContent: "center",
+    width: 30,
+  },
+  tipKicker: {
+    color: COLORS.mint,
+    fontSize: 9,
+    fontWeight: "800",
+    letterSpacing: 1.2,
+  },
+  tipTitle: {
+    color: COLORS.cream,
+    fontSize: 15,
+    fontWeight: "800",
+    marginTop: 3,
+  },
+  tipCount: {
+    color: COLORS.muted,
+    fontSize: 10,
+    fontWeight: "700",
+  },
+  tipBody: {
+    color: "#C0CBD0",
+    fontSize: 12,
+    lineHeight: 18,
+    marginLeft: 39,
+    marginTop: 8,
+  },
+  statsRow: {
+    alignItems: "center",
+    backgroundColor: COLORS.inkSoft,
+    borderRadius: 15,
+    flexDirection: "row",
+    justifyContent: "space-around",
+    marginTop: 15,
+    paddingVertical: 13,
+  },
+  stat: {
+    alignItems: "center",
+    flex: 1,
+  },
+  statValue: {
+    color: COLORS.cream,
+    fontSize: 16,
+    fontWeight: "900",
+  },
+  statLabel: {
+    color: COLORS.muted,
+    fontSize: 9,
+    fontWeight: "600",
+    marginTop: 3,
+  },
+  statDivider: {
+    backgroundColor: "rgba(245,241,232,0.13)",
+    height: 24,
+    width: 1,
+  },
+  filterSection: {
+    marginTop: 18,
+  },
+  filterHeader: {
+    alignItems: "baseline",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 9,
+  },
+  sectionTitle: {
+    color: COLORS.cream,
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  sectionMeta: {
+    color: COLORS.muted,
+    fontSize: 10,
+  },
+  filterRow: {
+    gap: 7,
+  },
+  filterChip: {
+    borderColor: "rgba(245,241,232,0.22)",
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+  },
+  filterChipActive: {
+    backgroundColor: COLORS.coral,
+    borderColor: COLORS.coral,
+  },
+  filterText: {
+    color: "#B9C3C8",
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  filterTextActive: {
+    color: COLORS.ink,
+  },
+  captureRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 18,
+  },
+  secondaryAction: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
+    width: 96,
+  },
+  secondaryActionText: {
+    color: COLORS.cream,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  captureButton: {
+    alignItems: "center",
+    borderColor: COLORS.cream,
+    borderRadius: 35,
+    borderWidth: 2,
+    height: 68,
+    justifyContent: "center",
+    width: 68,
+  },
+  captureButtonSaved: {
+    borderColor: COLORS.mint,
+  },
+  captureInner: {
+    alignItems: "center",
+    backgroundColor: COLORS.cream,
+    borderRadius: 27,
+    height: 54,
+    justifyContent: "center",
+    width: 54,
+  },
+  captureHintWrap: {
+    alignItems: "flex-end",
+    width: 96,
+  },
+  captureHintKicker: {
+    color: COLORS.mint,
+    fontSize: 9,
+    fontWeight: "900",
+    letterSpacing: 1.2,
+  },
+  captureHint: {
+    color: COLORS.cream,
+    fontSize: 11,
+    fontWeight: "700",
+    marginTop: 3,
+  },
+  savedCard: {
+    alignItems: "center",
+    backgroundColor: COLORS.mint,
+    borderRadius: 16,
+    flexDirection: "row",
+    marginTop: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
+  savedIcon: {
+    alignItems: "center",
+    backgroundColor: "rgba(13,27,42,0.12)",
+    borderRadius: 12,
+    height: 28,
+    justifyContent: "center",
+    width: 28,
+  },
+  savedCopy: {
+    flex: 1,
+    marginLeft: 10,
+  },
+  savedTitle: {
+    color: COLORS.ink,
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  savedBody: {
+    color: "rgba(13,27,42,0.68)",
+    fontSize: 10,
+    marginTop: 3,
+  },
+});
