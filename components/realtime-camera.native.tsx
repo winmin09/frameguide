@@ -1,22 +1,34 @@
-import { Camera, useCameraDevice, useCameraPermission, useFrameOutput } from "react-native-vision-camera";
+import {
+  Camera,
+  type CameraRef,
+  useCameraDevice,
+  useCameraPermission,
+  useFrameOutput,
+  usePhotoOutput,
+} from "react-native-vision-camera";
 import { useResizer } from "react-native-vision-camera-resizer";
 import { useTensorflowModel } from "react-native-fast-tflite";
 import { runOnJS } from "react-native-worklets";
-import { StyleSheet, Text, View } from "react-native";
-import { useCallback } from "react";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
+import { useSharedValue } from "react-native-reanimated";
 
-type Bounds = { left: number; top: number; right: number; bottom: number; confidence: number };
+export type RealtimeBounds = { left: number; top: number; right: number; bottom: number; confidence: number };
+
+export type RealtimeCameraRef = {
+  takePicture: () => Promise<{ uri: string; width: number; height: number }>;
+};
 
 type Props = {
   active: boolean;
-  onBounds?: (bounds: Bounds | null) => void;
+  onBounds?: (bounds: RealtimeBounds | null) => void;
   children?: React.ReactNode;
 };
 
 const INPUT_SIZE = 256;
 const MASK_THRESHOLD = 0.45;
 
-function findMaskBounds(values: Float32Array, threshold: number): Bounds | null {
+function findMaskBounds(values: Float32Array, threshold: number): RealtimeBounds | null {
   const side = Math.round(Math.sqrt(values.length));
   if (side * side !== values.length) return null;
   let left = side;
@@ -49,10 +61,18 @@ function findMaskBounds(values: Float32Array, threshold: number): Bounds | null 
   };
 }
 
-export function RealtimeCamera({ active, onBounds, children }: Props) {
+export const RealtimeCamera = forwardRef<RealtimeCameraRef, Props>(function RealtimeCamera(
+  { active, onBounds, children },
+  ref,
+) {
   const device = useCameraDevice("back");
   const { hasPermission, requestPermission } = useCameraPermission();
-  const model = useTensorflowModel(require("../assets/models/selfie-segmentation.tflite"), ["core-ml"]);
+  const cameraRef = useRef<CameraRef | null>(null);
+  const photoOutput = usePhotoOutput({ quality: 0.72, containerFormat: "jpeg" });
+  const model = useTensorflowModel(
+    require("../assets/models/selfie-segmentation.tflite"),
+    Platform.OS === "ios" ? ["core-ml"] : [],
+  );
   const { resizer } = useResizer({
     width: INPUT_SIZE,
     height: INPUT_SIZE,
@@ -61,14 +81,20 @@ export function RealtimeCamera({ active, onBounds, children }: Props) {
     scaleMode: "cover",
     pixelLayout: "interleaved",
   });
+  const lastPublishedAt = useSharedValue(0);
 
-  const publishBounds = useCallback((bounds: Bounds | null) => onBounds?.(bounds), [onBounds]);
+  const publishBounds = useCallback((bounds: RealtimeBounds | null) => onBounds?.(bounds), [onBounds]);
   const frameOutput = useFrameOutput({
     pixelFormat: "rgb",
     targetResolution: { width: INPUT_SIZE, height: INPUT_SIZE },
     dropFramesWhileBusy: true,
     onFrame(frame) {
       "worklet";
+      if (frame.timestamp - lastPublishedAt.value < 0.08) {
+        frame.dispose();
+        return;
+      }
+      lastPublishedAt.value = frame.timestamp;
       if (model.state !== "loaded" || resizer == null || !frame.hasPixelBuffer) {
         frame.dispose();
         return;
@@ -85,6 +111,17 @@ export function RealtimeCamera({ active, onBounds, children }: Props) {
     },
   });
 
+  useImperativeHandle(ref, () => ({
+    async takePicture() {
+      const photo = await photoOutput.capturePhotoToFile({}, {});
+      return {
+        uri: `file://${photo.filePath}`,
+        width: photo.width,
+        height: photo.height,
+      };
+    },
+  }), [photoOutput]);
+
   if (!hasPermission) {
     return (
       <View style={styles.permission}>
@@ -98,11 +135,17 @@ export function RealtimeCamera({ active, onBounds, children }: Props) {
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Camera style={StyleSheet.absoluteFill} device={device} isActive={active} outputs={[frameOutput]} />
+      <Camera
+        ref={cameraRef}
+        style={StyleSheet.absoluteFill}
+        device={device}
+        isActive={active}
+        outputs={[photoOutput, frameOutput]}
+      />
       {children}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   permission: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "#0D1B2A", padding: 24 },

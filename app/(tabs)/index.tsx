@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
+import { RealtimeCamera, type RealtimeBounds, type RealtimeCameraRef } from "@/components/realtime-camera";
 import { useFacesInPhoto, detectObjects, loadDefaultModel } from "@/lib/on-device-detection";
-import { CameraView, useCameraPermissions } from "expo-camera";
+import { useCameraPermissions } from "expo-camera";
 import { StatusBar } from "expo-status-bar";
 import { DeviceMotion } from "expo-sensors";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -156,6 +157,24 @@ function DetectedOutline({
   );
 }
 
+function RealtimeOutline({ bounds, visible }: { bounds?: RealtimeBounds; visible: boolean }) {
+  if (!visible || !bounds) return null;
+  const left = `${bounds.left * 100}%`;
+  const top = `${bounds.top * 100}%`;
+  const width = `${(bounds.right - bounds.left) * 100}%`;
+  const height = `${(bounds.bottom - bounds.top) * 100}%`;
+
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <View style={[styles.realtimeBox, { left, top, width, height }]} />
+      <View style={styles.realtimeLabel}>
+        <View style={styles.detectedLiveDot} />
+        <Text style={styles.realtimeLabelText}>LIVE · 기기 내 세그멘테이션</Text>
+      </View>
+    </View>
+  );
+}
+
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <View style={styles.stat}>
@@ -167,7 +186,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const cameraRef = useRef<CameraView | null>(null);
+  const cameraRef = useRef<RealtimeCameraRef | null>(null);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const [mode, setMode] = useState<SubjectMode>("object");
   const [filter, setFilter] = useState<FilterKey>("natural");
@@ -177,6 +196,7 @@ export default function HomeScreen() {
   const [capturedUri, setCapturedUri] = useState<string>();
   const [photoSize, setPhotoSize] = useState<PhotoSize>();
   const [objectFrame, setObjectFrame] = useState<DetectionFrame>();
+  const [realtimeBounds, setRealtimeBounds] = useState<RealtimeBounds>();
   const [detectionBusy, setDetectionBusy] = useState(false);
   const { faces } = useFacesInPhoto(capturedUri);
   const copy = SUBJECT_COPY[mode];
@@ -191,13 +211,14 @@ export default function HomeScreen() {
       setShotSaved(false);
       setCapturedUri(undefined);
       setObjectFrame(undefined);
+      setRealtimeBounds(undefined);
       return;
     }
     setShotSaved(true);
     if (!cameraActive || !cameraRef.current) return;
     try {
       setDetectionBusy(true);
-      const photo = await cameraRef.current.takePictureAsync({ quality: 0.72, skipProcessing: false });
+      const photo = await cameraRef.current.takePicture();
       if (!photo?.uri) return;
       setCapturedUri(photo.uri);
       if (photo.width && photo.height) setPhotoSize({ width: photo.width, height: photo.height });
@@ -215,6 +236,7 @@ export default function HomeScreen() {
 
   useEffect(() => {
     setShotSaved(false);
+    setRealtimeBounds(undefined);
   }, [mode, filter]);
 
   useEffect(() => {
@@ -296,13 +318,18 @@ export default function HomeScreen() {
             <Ionicons name="ellipsis-horizontal" size={20} color={COLORS.cream} />
           </View>
           {cameraActive ? (
-            <CameraView ref={cameraRef} facing="back" style={styles.previewImage} />
+            <RealtimeCamera
+              ref={cameraRef}
+              active={cameraActive}
+              onBounds={(bounds) => setRealtimeBounds(bounds ?? undefined)}
+            />
           ) : (
             <Image source={imageSource} style={[styles.previewImage, filter === "mono" && styles.monoImage]} resizeMode="cover" />
           )}
           <View style={[styles.previewTint, { backgroundColor: selectedFilter.tint }]} />
           <View style={styles.previewVignette} />
           <GuideOverlay mode={mode} visible={showGuides} />
+          <RealtimeOutline bounds={realtimeBounds} visible={cameraActive && mode === "person" && showGuides} />
           <DetectedOutline mode={mode} face={faces[0]} objectFrame={objectFrame} photoSize={photoSize} />
 
           <View style={styles.scorePill}>
@@ -577,6 +604,29 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 2,
     position: "absolute",
+  },
+  realtimeBox: {
+    borderColor: COLORS.mint,
+    borderRadius: 18,
+    borderWidth: 2,
+    position: "absolute",
+  },
+  realtimeLabel: {
+    alignItems: "center",
+    backgroundColor: COLORS.mint,
+    borderRadius: 13,
+    flexDirection: "row",
+    gap: 6,
+    left: 15,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    position: "absolute",
+    top: 102,
+  },
+  realtimeLabelText: {
+    color: COLORS.ink,
+    fontSize: 10,
+    fontWeight: "800",
   },
   contourPoint: {
     backgroundColor: COLORS.mint,
